@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#131314">
+  <link rel="manifest" href="/manifest.json">
+  <title>Lumina IA</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100dvh; background-color: #131314; color: #e3e3e3; overflow: hidden; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background-color: #131314; z-index: 10; }
+    .menu-btn { background: none; border: none; color: #c4c7c5; cursor: pointer; padding: 6px; display: flex; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo-icon { width: 26px; height: 26px; background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570); border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: white; font-size: 14px; }
+    .brand-name { font-size: 19px; font-weight: 600; background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .sidebar { position: fixed; top: 0; left: -270px; width: 260px; height: 100dvh; background-color: #1e1f20; padding: 20px 14px; display: flex; flex-direction: column; transition: left 0.3s ease; z-index: 100; border-right: 1px solid #2d2e30; }
+    .sidebar.open { left: 0; }
+    .overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 90; }
+    .overlay.open { display: block; }
+    .new-chat-btn { background-color: #282a2c; color: #e3e3e3; border: none; padding: 12px 16px; border-radius: 25px; cursor: pointer; text-align: left; font-size: 14px; margin-top: 15px; }
+    .history-title { margin-top: 22px; margin-bottom: 10px; font-size: 12px; color: #888; padding-left: 8px; }
+    .history-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+    .history-row { display: flex; align-items: center; justify-content: space-between; border-radius: 12px; padding-right: 6px; }
+    .history-row.active { background-color: #282a2c; }
+    .history-item { flex: 1; padding: 10px 12px; font-size: 13px; color: #ccc; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: transparent; border: none; text-align: left; }
+    .history-row.active .history-item { color: white; }
+    .del-btn { background: none; border: none; color: #888; padding: 6px; cursor: pointer; font-size: 14px; }
+    .del-btn:active { color: #f28b82; }
+    .persona-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid #333; }
+    .persona-box label { font-size: 11px; color: #888; display: block; margin-bottom: 4px; }
+    .persona-input { width: 100%; background: #131314; border: 1px solid #333; color: #e3e3e3; padding: 8px; border-radius: 10px; font-size: 12px; outline: none; }
+    .messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
+    .msg { max-width: 88%; padding: 12px 16px; border-radius: 20px; line-height: 1.5; font-size: 15px; word-wrap: break-word; white-space: pre-wrap; }
+    .user-msg { background-color: #282a2c; align-self: flex-end; border-bottom-right-radius: 6px; }
+    .ai-msg { background-color: transparent; align-self: flex-start; padding-left: 10px; border-left: 3px solid #9b72cb; }
+    .msg img { max-width: 100%; border-radius: 12px; margin-bottom: 6px; display: block; }
+    .msg-actions { display: flex; gap: 10px; margin-top: 8px; padding-top: 4px; }
+    .act-btn { background: #1e1f20; border: 1px solid #2d2e30; color: #aaa; font-size: 11px; padding: 4px 10px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .act-btn:active { background: #2d2e30; color: white; }
+    .preview-bar { display: none; padding: 8px 16px; background: #1e1f20; border-top: 1px solid #333; align-items: center; justify-content: space-between; }
+    .preview-bar img { height: 48px; border-radius: 8px; }
+    .remove-img { background: #333; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; }
+    .input-container { padding: 8px 12px 14px 12px; background-color: #131314; }
+    .input-box { display: flex; flex-direction: column; background-color: #1e1f20; border-radius: 28px; padding: 12px 14px 10px 16px; }
+    .chat-input { width: 100%; background: transparent; border: none; color: #e3e3e3; font-size: 16px; outline: none; padding: 2px 0 12px 0; }
+    .chat-input::placeholder { color: #8e918f; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; }
+    .left-tools, .right-tools { display: flex; align-items: center; gap: 4px; }
+    .tool-btn { background: none; border: none; color: #c4c7c5; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .tool-btn:active { background: #2d2e30; }
+    .tool-btn.gravando { color: #f28b82; background: rgba(242, 139, 130, 0.15); }
+    .send-btn { background: #282a2c; border: none; color: #e3e3e3; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  
+    /* Animações e Tela de Abertura (Splash Screen) */
+    #splash {
+      position: fixed; inset: 0; background: #131314; z-index: 9999;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      animation: fecharSplash 0.6s ease forwards 1.3s;
+      pointer-events: none;
+    }
+    @keyframes fecharSplash { to { opacity: 0; visibility: hidden; } }
+    #splash.hide { opacity: 0; visibility: hidden; }
+    .splash-logo {
+      width: 76px; height: 76px; border-radius: 22px;
+      background: linear-gradient(135deg, #4285f4, #9b72cb, #d96570);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; color: white; font-weight: bold;
+      box-shadow: 0 0 30px rgba(155, 114, 203, 0.6);
+      animation: girarBrilho 1.6s ease-in-out infinite alternate;
+    }
+    .splash-title {
+      font-size: 28px; font-weight: 700; letter-spacing: 1px;
+      background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      animation: subirTexto 0.8s ease-out;
+    }
+    .logo-icon { animation: pulsarIcone 3s infinite ease-in-out; }
+    .msg { animation: aparecerMsg 0.3s ease-out; }
+    @keyframes girarBrilho {
+      0% { transform: scale(0.95) rotate(-6deg); box-shadow: 0 0 20px rgba(66, 133, 244, 0.5); }
+      100% { transform: scale(1.06) rotate(6deg); box-shadow: 0 0 40px rgba(217, 101, 112, 0.8); }
+    }
+    @keyframes subirTexto { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes pulsarIcone { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+    @keyframes aparecerMsg { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  </style>
+  <link rel="apple-touch-icon" href="/icon.png">
+</head>
+<body>
+  <div id="splash">
+    <div class="splash-logo">✦</div>
+    <div class="splash-title">Lumina</div>
+  </div>
+  <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+  <div class="sidebar" id="sidebar">
+    <div class="brand"><div class="logo-icon">✦</div><span class="brand-name">Lumina</span></div>
+    <button class="new-chat-btn" onclick="novoChat()">+ Nova conversa</button>
+    <div class="history-title">Conversas Salvas</div>
+    <div class="history-list" id="history-list"></div>
+    <div class="persona-box"><label>Personalidade:</label><input type="text" id="persona-input" class="persona-input" onchange="salvarPersona()"></div>
+  </div>
+  <div class="topbar">
+    <button class="menu-btn" onclick="toggleMenu()"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg></button>
+    <div class="brand"><div class="logo-icon">✦</div><span class="brand-name">Lumina</span></div>
+    <div style="width: 36px;"></div>
+  </div>
+  <div class="messages" id="chat-box"></div>
+  <div class="preview-bar" id="preview-bar"><img id="preview-img" src=""><button class="remove-img" onclick="removerImagem()">✕</button></div>
+  <input type="file" id="file-input" accept=".jpg,.jpeg,.png,.webp" style="display: none;" onchange="selecionarImagem(event)">
+  <div class="input-container">
+    <div class="input-box">
+      <input type="text" id="user-input" class="chat-input" placeholder="Pergunte à Lumina" onkeypress="if(event.key==='Enter') enviarMensagem()">
+      <div class="toolbar">
+        <div class="left-tools">
+          <button class="tool-btn" onclick="novoChat()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+          <button class="tool-btn" onclick="document.getElementById('file-input').click()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></button>
+        </div>
+        <div class="right-tools">
+          <button class="tool-btn" id="mic-btn" onclick="ativarVoz()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg></button>
+          <button class="send-btn" onclick="enviarMensagem()"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    let conversas = JSON.parse(localStorage.getItem("lumina_chats") || "[]");
+    let chatAtualId = null;
+    let imagemAtualBase64 = null;
+    document.getElementById("persona-input").value = localStorage.getItem("lumina_persona") || "Você é a Lumina, assistente inteligente e amigável.";
+
+    function salvarPersona() { localStorage.setItem("lumina_persona", document.getElementById("persona-input").value); }
+    function toggleMenu() {
+      document.getElementById("sidebar").classList.toggle("open");
+      document.getElementById("overlay").classList.toggle("open");
+    }
+    function selecionarImagem(e) {
+      const file = e.target.files.item(0);
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const max = 800;
+          let w = img.width, h = img.height;
+          if (w > max || h > max) {
+            if (w > h) { h = Math.round(h * max / w); w = max; }
+            else { w = Math.round(w * max / h); h = max; }
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          imagemAtualBase64 = canvas.toDataURL("image/jpeg", 0.8);
+          document.getElementById("preview-img").src = imagemAtualBase64;
+          document.getElementById("preview-bar").style.display = "flex";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+    function removerImagem() {
+      imagemAtualBase64 = null;
+      document.getElementById("file-input").value = "";
+      document.getElementById("preview-bar").style.display = "none";
+    }
+    function ativarVoz() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { alert("Use o microfone do seu teclado!"); return; }
+      const rec = new SR();
+      rec.lang = "pt-BR";
+      const btn = document.getElementById("mic-btn");
+      rec.onstart = () => btn.classList.add("gravando");
+      rec.onend = () => btn.classList.remove("gravando");
+      rec.onresult = (ev) => { document.getElementById("user-input").value = ev.results.item(0).item(0).transcript; };
+      rec.start();
+    }
+    function falarTexto(texto) {
+      window.speechSynthesis.cancel();
+      const fala = new SpeechSynthesisUtterance(texto);
+      fala.lang = "pt-BR";
+      window.speechSynthesis.speak(fala);
+    }
+    function copiarTexto(texto, btn) {
+      navigator.clipboard.writeText(texto);
+      const orig = btn.innerText;
+      btn.innerText = "✓ Copiado";
+      setTimeout(() => btn.innerText = orig, 1500);
+    }
+    function apagarChat(id, ev) {
+      ev.stopPropagation();
+      conversas = conversas.filter(c => c.id !== id);
+      localStorage.setItem("lumina_chats", JSON.stringify(conversas));
+      if (chatAtualId === id) novoChat();
+    
+      else renderizarHistorico();
+    }
+    function renderizarHistorico() {
+      const lista = document.getElementById("history-list");
+      lista.innerHTML = "";
+      conversas.forEach(c => {
+        const row = document.createElement("div");
+        row.className = "history-row" + (c.id === chatAtualId ? " active" : "");
+        const btn = document.createElement("button");
+        btn.className = "history-item";
+        btn.innerText = c.titulo;
+        btn.onclick = () => carregarChat(c.id);
+        const del = document.createElement("button");
+        del.className = "del-btn";
+        del.innerText = "🗑️";
+        del.onclick = (ev) => apagarChat(c.id, ev);
+        row.appendChild(btn);
+        row.appendChild(del);
+        lista.appendChild(row);
+      });
+    }
+    function novoChat() {
+      chatAtualId = Date.now();
+      document.getElementById("chat-box").innerHTML = "<div class=\"msg ai-msg\">Olá! Eu sou a Lumina. Como posso ajudar?</div>";
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("overlay").classList.remove("open");
+      renderizarHistorico();
+    }
+    function carregarChat(id) {
+      const chat = conversas.find(c => c.id === id);
+      if (!chat) return;
+      chatAtualId = id;
+      const box = document.getElementById("chat-box");
+      box.innerHTML = "";
+      chat.mensagens.forEach(m => adicionarBolha(m.texto, m.classe, m.img, m.classe === "ai-msg"));
+      toggleMenu();
+      renderizarHistorico();
+    }
+    function adicionarBolha(texto, classe, imgSrc, comAcoes) {
+      const box = document.getElementById("chat-box");
+      const div = document.createElement("div");
+      div.className = "msg " + classe;
+      if (imgSrc) { const img = document.createElement("img"); img.src = imgSrc; div.appendChild(img); }
+      const span = document.createElement("span");
+      span.innerText = texto || "";
+      div.appendChild(span);
+      if (comAcoes && texto) {
+        const bar = document.createElement("div");
+        bar.className = "msg-actions";
+        const bCop = document.createElement("button");
+        bCop.className = "act-btn";
+        bCop.innerText = "📋 Copiar";
+        bCop.onclick = () => copiarTexto(texto, bCop);
+        const bVoz = document.createElement("button");
+        bVoz.className = "act-btn";
+        bVoz.innerText = "🔊 Ouvir";
+        bVoz.onclick = () => falarTexto(texto);
+        bar.appendChild(bCop);
+        bar.appendChild(bVoz);
+        div.appendChild(bar);
+      }
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+      return div;
+    }
+    function salvarHistorico(texto, classe, imgSrc) {
+      let chat = conversas.find(c => c.id === chatAtualId);
+      if (!chat) { chat = { id: chatAtualId, titulo: (texto || "Análise de Foto").substring(0, 22), mensagens: new Array() }; conversas.unshift(chat); }
+      chat.mensagens.push({ texto, classe, img: imgSrc });
+      localStorage.setItem("lumina_chats", JSON.stringify(conversas));
+      renderizarHistorico();
+      return chat;
+    }
+    async function enviarMensagem() {
+      const input = document.getElementById("user-input");
+      const texto = input.value.trim();
+      const img = imagemAtualBase64;
+      if (!texto && !img) return;
+      adicionarBolha(texto, "user-msg", img, false);
+      const chatObj = salvarHistorico(texto, "user-msg", img);
+      input.value = "";
+      removerImagem();
+      const load = adicionarBolha("Pensando...", "ai-msg", null, false);
+      const ultimas = chatObj.mensagens.slice(-8).map(m => ({ role: m.classe === "user-msg" ? "user" : "assistant", content: m.texto || "Imagem enviada" }));
+      try {
+        const res = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            historico: ultimas,
+            imagem: img,
+            persona: document.getElementById("persona-input").value
+          })
+        });
+        const dados = await res.json();
+        const resp = dados.resposta || "Sem resposta.";
+        const imgGerada = dados.imagem_gerada || null;
+        load.remove();
+        adicionarBolha(resp, "ai-msg", imgGerada, true);
+        salvarHistorico(resp, "ai-msg", imgGerada);
+      } catch (e) { load.innerText = "Erro de conexão."; }
+    }
+    novoChat();
+    
+  </script>
+</body>
+</html>
